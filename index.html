@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小町カレー 物件さがし判定シミュレーター（最終決定版）</title>
+<style>
+  :root {
+    --primary: #8B3A2B;
+    --primary-light: #FDF6F3;
+    --accent: #2E6F40;
+    --warn: #D97706;
+    --danger: #DC2626;
+    --bg: #F5F2EB;
+    --card: #FFFFFF;
+    --text: #222222;
+    --muted: #666666;
+    --border: #E2DCD5;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+    background-color: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    padding-bottom: 40px;
+  }
+  header {
+    background: linear-gradient(135deg, #8B3A2B 0%, #6D291D 100%);
+    color: #fff;
+    padding: 20px 16px;
+    text-align: center;
+  }
+  header .sub {
+    font-size: 0.78rem;
+    color: #FADBD3;
+    margin-bottom: 4px;
+    letter-spacing: 0.05em;
+  }
+  header h1 {
+    font-size: 1.25rem;
+    font-weight: 800;
+    margin-bottom: 6px;
+  }
+  header .lead {
+    font-size: 0.82rem;
+    opacity: 0.92;
+  }
+  .container {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 12px;
+  }
+  .badge-box {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 14px;
+    border: 1px solid var(--border);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+  }
+  .badge-title {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--primary);
+    text-align: center;
+    margin-bottom: 10px;
+  }
+  .conditions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .cond-item {
+    background: var(--primary-light);
+    border: 1px solid #EBD5CE;
+    border-radius: 8px;
+    padding: 8px 4px;
+    text-align: center;
+  }
+  .cond-item .num {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--primary);
+  }
+  .cond-item .main {
+    font-size: 0.8rem;
+    font-weight: 800;
+    margin: 2px 0;
+  }
+  .cond-item .desc {
+    font-size: 0.68rem;
+    color: var(--muted);
+    line-height: 1.25;
+  }
+  .safety-tag {
+    background: #ECFDF5;
+    border: 1px solid #A7F3D0;
+    color: #065F46;
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 7px 10px;
+    border-radius: 6px;
+    text-align: center;
+    margin-bottom: 8px;
+  }
+  .targets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    justify-content: center;
+  }
+  .targets span {
+    background: #F3F4F6;
+    color: #374151;
+    font-size: 0.7rem;
+    padding: 3px 8px;
+    border-radius: 99px;
+  }
+
+  /* Result Sticky Panel */
+  .result-card {
+    position: sticky;
+    top: 8px;
+    z-index: 100;
+    background: #1F2937;
+    color: #fff;
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    border: 2px solid #374151;
+  }
+  .res-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #374151;
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+  }
+  .res-label {
+    font-size: 0.78rem;
+    color: #D1D5DB;
+  }
+  .res-status {
+    font-size: 0.78rem;
+    font-weight: 800;
+    padding: 3px 10px;
+    border-radius: 99px;
+  }
+  .status-great { background: #059669; color: #fff; }
+  .status-ok { background: #2563EB; color: #fff; }
+  .status-tight { background: #D97706; color: #fff; }
+  .status-danger { background: #DC2626; color: #fff; }
+
+  .res-main-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 4px;
+  }
+  .res-profit {
+    font-size: 1.65rem;
+    font-weight: 900;
+    letter-spacing: -0.02em;
+  }
+  .profit-plus { color: #34D399; }
+  .profit-warn { color: #FBBF24; }
+  .profit-minus { color: #F87171; }
+
+  .res-after-loan {
+    font-size: 0.82rem;
+    color: #FCD34D;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .res-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    background: rgba(255,255,255,0.08);
+    padding: 8px;
+    border-radius: 8px;
+    text-align: center;
+  }
+  .res-grid div .k {
+    font-size: 0.65rem;
+    color: #9CA3AF;
+    display: block;
+  }
+  .res-grid div .v {
+    font-size: 0.85rem;
+    font-weight: 800;
+  }
+
+  /* Control Cards */
+  .section-card {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 14px;
+    border: 1px solid var(--border);
+  }
+  .sec-title {
+    font-size: 0.98rem;
+    font-weight: 800;
+    color: var(--primary);
+    border-left: 4px solid var(--primary);
+    padding-left: 8px;
+    margin-bottom: 14px;
+  }
+  .control-group {
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px dashed #E5E7EB;
+  }
+  .control-group:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
+  }
+  .ctrl-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .ctrl-name {
+    font-size: 0.86rem;
+    font-weight: 700;
+  }
+  .ctrl-val {
+    font-size: 0.9rem;
+    font-weight: 800;
+    color: var(--primary);
+  }
+  .radio-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .radio-row.cols-3 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .radio-btn {
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 6px;
+    text-align: center;
+    cursor: pointer;
+    background: #FAFAFA;
+    transition: all 0.15s;
+  }
+  .radio-btn.active {
+    border-color: var(--primary);
+    background: var(--primary-light);
+    color: var(--primary);
+    font-weight: 700;
+  }
+  .radio-btn .r-main { font-size: 0.8rem; display: block; }
+  .radio-btn .r-sub { font-size: 0.68rem; color: var(--muted); display: block; }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--primary);
+    height: 6px;
+    margin: 8px 0 4px;
+  }
+  .range-ticks {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.68rem;
+    color: var(--muted);
+  }
+  .num-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  input[type="number"] {
+    width: 120px;
+    padding: 8px 10px;
+    font-size: 1rem;
+    font-weight: 700;
+    border: 1.5px solid #D1D5DB;
+    border-radius: 8px;
+    text-align: right;
+  }
+  .note {
+    font-size: 0.74rem;
+    color: var(--muted);
+    margin-top: 5px;
+    line-height: 1.4;
+  }
+  .preset-bar {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .preset-btn {
+    flex: 1;
+    padding: 8px 4px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    border: 1px solid var(--primary);
+    background: #fff;
+    color: var(--primary);
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .preset-btn:active {
+    background: var(--primary);
+    color: #fff;
+  }
+  .reality-box {
+    background: #FFFBEB;
+    border: 1px solid #FDE68A;
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 0.78rem;
+    color: #78350F;
+  }
+  .reality-box strong { color: #92400E; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="sub">〜 明日の夢を見るのでなく、明日の現実を手繰り寄せる第一歩 〜</div>
+  <h1>懐かしさらさら『小町カレー』<br>リアル物件判定シミュレーター</h1>
+  <div class="lead">甘い見通しを排除したシビア判定版。スマホ片手に歩く「あなたの小さな城」</div>
+</header>
+
+<div class="container">
+
+  <!-- 3 Conditions & Safety -->
+  <div class="badge-box">
+    <div class="badge-title">✨ 加盟条件は3つだけ（バトンタッチ譲渡制度で出口も安心）</div>
+    <div class="conditions">
+      <div class="cond-item">
+        <div class="num">条件①</div>
+        <div class="main">笑顔の挨拶</div>
+        <div class="desc">いらっしゃいませ！ありがとう！</div>
+      </div>
+      <div class="cond-item">
+        <div class="num">条件②</div>
+        <div class="main">毎日の掃除</div>
+        <div class="desc">忙しくてもお店をピカピカに</div>
+      </div>
+      <div class="cond-item">
+        <div class="num">条件③</div>
+        <div class="main">自己資金20万</div>
+        <div class="desc">残り180万は公庫融資サポート</div>
+      </div>
+    </div>
+    <div class="safety-tag">
+      🛡️ 揚げ物・包丁・フライヤー完全ゼロ！安全・清潔な「完全湯煎4工程」
+    </div>
+    <div class="targets">
+      <span>個人リスタート</span>
+      <span>元OL・お父さんの再起</span>
+      <span>就労継続支援（A型・B型）</span>
+      <span>障害のある方とご家族</span>
+    </div>
+  </div>
+
+  <!-- Preset Buttons -->
+  <div class="preset-bar">
+    <button class="preset-btn" onclick="applyPreset('realistic')">🔰 開業直後リアル<br>(1日35食・シビア)</button>
+    <button class="preset-btn" onclick="applyPreset('standard')">📈 計画標準ライン<br>(1日50食・安定)</button>
+    <button class="preset-btn" onclick="applyPreset('busy')">🔥 駅前・学生繁盛<br>(1日80食・目標)</button>
+  </div>
+
+  <!-- Sticky Result Card -->
+  <div class="result-card">
+    <div class="res-top">
+      <span class="res-label">月間営業利益（融資返済前の手残り）</span>
+      <span id="judgeBadge" class="res-status status-ok">○ 現実ライン（堅実スタート）</span>
+    </div>
+    <div class="res-main-row">
+      <div id="opProfit" class="res-profit profit-plus">+196,350 円</div>
+      <div style="font-size:0.82rem; color:#E5E7EB;">1日計 <strong id="totalMeals" style="font-size:1.05rem;">35</strong> 食</div>
+    </div>
+    <div class="res-after-loan">
+      ▶ 公庫返済(月3.5万)後のリアル手残り：<span id="netCash">+161,350 円</span>（ここから国保・税金）
+    </div>
+    <div class="res-grid">
+      <div>
+        <span class="k">月間売上高</span>
+        <span class="v" id="monthlySales">59.2万</span>
+      </div>
+      <div>
+        <span class="k">損益分岐(1日)</span>
+        <span class="v" id="breakEven">18食</span>
+      </div>
+      <div>
+        <span class="k">投資回収目安</span>
+        <span class="v" id="payback">10.2ヶ月</span>
+      </div>
+      <div>
+        <span class="k">昼 / 夕方内訳</span>
+        <span class="v" id="mealSplit">25 / 10</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 1: Location Potential -->
+  <div class="section-card">
+    <div class="sec-title">1. 目の前の物件ポテンシャル（シビア現地チェック）</div>
+
+    <div class="control-group">
+      <div class="ctrl-header">
+        <span class="ctrl-name">立地タイプ</span>
+        <span class="ctrl-val" id="locTypeLabel">駅前・商店街（学生/通勤）</span>
+      </div>
+      <div class="radio-row">
+        <div class="radio-btn active" onclick="setRadio('locType', 'station', '駅前・商店街（学生/通勤）', this)">
+          <span class="r-main">駅前・商店街</span>
+          <span class="r-sub">通学高校生・通勤客向け</span>
+        </div>
+        <div class="radio-btn" onclick="setRadio('locType', 'road', 'ロードサイド（車・作業員）', this)">
+          <span class="r-main">ロードサイド</span>
+          <span class="r-sub">外回り営業・現場作業員向け</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <div class="ctrl-header">
+        <span class="ctrl-name">昼ピークの回転率（11:30〜14:00）</span>
+        <span class="ctrl-val"><span id="lunchTurnVal">2.5</span> 回転（昼 <span id="lunchMealsVal">25</span>食）</span>
+      </div>
+      <input type="range" id="lunchTurn" min="1.2" max="5.0" step="0.1" value="2.5" oninput="calc()">
+      <div class="range-ticks">
+        <span>厳しい(1.2)</span>
+        <span>開業初期(2.5)</span>
+        <span>計画標準(3.5)</span>
+        <span>繁盛店(5.0)</span>
+      </div>
+      <div class="note">※現実目安：10席でも満席続きは稀です。まずは2.5回転（25食）から堅実に計算しましょう。</div>
+    </div>
+
+    <div class="control-group">
+      <div class="ctrl-header">
+        <span class="ctrl-name">15時以降の高校生・親子・夕方需要</span>
+        <span class="ctrl-val">+<span id="eveningMealsVal">10</span> 食</span>
+      </div>
+      <input type="range" id="eveningMeals" min="0" max="40" step="1" value="10" oninput="calc()">
+      <div class="range-ticks">
+        <span>ほぼ無(0)</span>
+        <span>現実ライン(+10)</span>
+        <span>通学路(+20)</span>
+        <span>学校前(+40)</span>
+      </div>
+      <div class="note">※部活帰りの高校生や親子連れが580円カレー・濃厚ほうれん草ポーションに立ち寄る動線か？人通りを実際に15分数えて入力してください。</div>
+    </div>
+
+    <div class="control-group">
+      <div class="ctrl-header">
+        <span class="ctrl-name">物件の視認性・入りやすさ（補正係数）</span>
+        <span class="ctrl-val" id="visLabel">1F路面・普通（×1.0）</span>
+      </div>
+      <div class="radio-row cols-3">
+        <div class="radio-btn active" onclick="setVis(1.0, '1F路面・普通（×1.0）', this)">
+          <span class="r-main">1F路面</span>
+          <span class="r-sub">補正なし(×1.0)</span>
+        </div>
+        <div class="radio-btn" onclick="setVis(0.8, '1F奥・路地裏（×0.8）', this)">
+          <span class="r-main">路地裏・奥</span>
+          <span class="r-sub">集客2割減(×0.8)</span>
+        </div>
+        <div class="radio-btn" onclick="setVis(0.65, '2F以上・半地下（×0.65）', this)">
+          <span class="r-main">2F・半地下</span>
+          <span class="r-sub">集客3.5割減</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <div class="ctrl-header">
+        <span class="ctrl-name">カウンター席数（極小居抜き標準10席）</span>
+        <span class="ctrl-val"><span id="seatsVal">10</span> 席</span>
+      </div>
+      <input type="range" id="seats" min="6" max="16" step="1" value="10" oninput="calc()">
+      <div class="range-ticks">
+        <span>6席(超極小)</span>
+        <span>10席(標準)</span>
+        <span>14席</span>
+        <span>16席</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-card">
+    <div class="sec-title">2. 家賃・経費のシビア調整（現実コスト反映）</div>
+
+    <div class="control-group">
+      <div class="ctrl-header">
+        <span class="ctrl-name">月額家賃（共益費・税込）</span>
+        <span class="ctrl-val">最重要の固定費</span>
+      </div>
+      <div class="num-input-wrap">
+        <input type="number" id="rent" value="80000" step="5000" oninput="calc()">
+        <span>円 / 月</span>
+      </div>
+      <div class="note">※1日35食でも生き残るには、家賃は「8万円以下（理想は5〜7万円）」が鉄則です。</div>
+    </div>
+
+    <div class="control-group">
+      <div class="ctrl-header">
+        <span class="ctrl-name">月間営業日数</span>
+        <span class="ctrl-val">週1日定休＝26日</span>
+      </div>
+      <div class="num-input-wrap">
+        <input type="number" id="days" value="26" min="15" max="31" oninput="calc()">
+        <span>日 / 月</span>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <div class="ctrl-header">
+        <span class="ctrl-name">平均客単価（揚げ物ゼロ・580円〜全部乗せ980円）</span>
+        <span class="ctrl-val">標準 650円</span>
+      </div>
+      <div class="num-input-wrap">
+        <input type="number" id="unitPrice" value="650" step="10" oninput="calc()">
+        <span>円</span>
+      </div>
+      <div class="note">※プレーン580円＋温野菜120円・ほろほろ鶏150円・液体ポーション（赤の辛み50円／緑の濃厚ほうれん草80円）・全部乗せ980円の平均値。</div>
+    </div>
+
+    <div class="control-group">
+      <div class="ctrl-header">
+        <span class="ctrl-name">食材・資材原価率（パウチ・米・容器等）</span>
+        <span class="ctrl-val">現実値 34%</span>
+      </div>
+      <div class="num-input-wrap">
+        <input type="number" id="cogsRate" value="34" min="25" max="45" oninput="calc()">
+        <span>%</span>
+      </div>
+      <div class="note">※米価高騰や廃棄・試食ロスを織り込み、計画値(32%)より厳しめの34%を初期値にしています。</div>
+    </div>
+
+    <div class="control-group">
+      <div class="ctrl-header">
+        <span class="ctrl-name">その他固定費（光熱雑費＋ロイヤリティ＋予備費）</span>
+        <span class="ctrl-val">現実値 11.5万円</span>
+      </div>
+      <div class="num-input-wrap">
+        <input type="number" id="otherFixed" value="115000" step="5000" oninput="calc()">
+        <span>円 / 月</span>
+      </div>
+      <div class="note">※電気・ガス・水道(4.5万)＋ロイヤリティ・システム(2.6万)＋消耗品・通信・ゴミ処理・修繕積立(4.4万)。</div>
+    </div>
+
+    <div class="control-group">
+      <div class="ctrl-header">
+        <span class="ctrl-name">月額人件費（ワンオペは0円・パート雇用時）</span>
+        <span class="ctrl-val">ワンオペ初期値 0円</span>
+      </div>
+      <div class="num-input-wrap">
+        <input type="number" id="labor" value="0" step="10000" oninput="calc()">
+        <span>円 / 月</span>
+      </div>
+      <div class="note">※ピーク時のみパート1名雇用する場合は「120,000〜220,000円」を入力してください。</div>
+    </div>
+
+    <div class="control-group">
+      <div class="ctrl-header">
+        <span class="ctrl-name">初期投資総額（自己資金20万＋公庫融資180万）</span>
+        <span class="ctrl-val">200万円</span>
+      </div>
+      <div class="num-input-wrap">
+        <input type="number" id="initInvest" value="200" step="10" oninput="calc()">
+        <span>万円</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="reality-box">
+    <strong>💡 シビア判定の読み方（失敗しないための鉄則）</strong><br>
+    ・<strong>1日18食以下</strong>になると赤字転落します。物件の前で「昼に20人、夕方に10人」が本当に歩いているか必ず自分の目で確認してください。<br>
+    ・最初は「開業直後リアル（1日35食）」で公庫返済後に手残り16万円前後残る物件（＝家賃8万円以下の物件）を選べば、焦らず育てて50食・80食へと伸ばせます。
+  </div>
+
+<script>
+  let visFactor = 1.0;
+
+  function setRadio(group, val, label, el) {
+    const parent = el.parentElement;
+    Array.from(parent.children).forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    if (group === 'locType') {
+      document.getElementById('locTypeLabel').innerText = label;
+    }
+    calc();
+  }
+
+  function setVis(factor, label, el) {
+    visFactor = factor;
+    const parent = el.parentElement;
+    Array.from(parent.children).forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('visLabel').innerText = label;
+    calc();
+  }
+
+  function applyPreset(type) {
+    if (type === 'realistic') {
+      document.getElementById('seats').value = 10;
+      document.getElementById('lunchTurn').value = 2.5;
+      document.getElementById('eveningMeals').value = 10;
+      document.getElementById('labor').value = 0;
+    } else if (type === 'standard') {
+      document.getElementById('seats').value = 10;
+      document.getElementById('lunchTurn').value = 3.5;
+      document.getElementById('eveningMeals').value = 15;
+      document.getElementById('labor').value = 0;
+    } else if (type === 'busy') {
+      document.getElementById('seats').value = 10;
+      document.getElementById('lunchTurn').value = 4.5;
+      document.getElementById('eveningMeals').value = 35;
+      document.getElementById('labor').value = 220000;
+    }
+    calc();
+  }
+
+  function calc() {
+    const seats = parseFloat(document.getElementById('seats').value) || 10;
+    const lunchTurn = parseFloat(document.getElementById('lunchTurn').value) || 2.5;
+    const rawEvening = parseFloat(document.getElementById('eveningMeals').value) || 0;
+
+    const rawLunch = seats * lunchTurn;
+    const lunchMeals = Math.round(rawLunch * visFactor);
+    const eveningMeals = Math.round(rawEvening * visFactor);
+    const totalMeals = lunchMeals + eveningMeals;
+
+    document.getElementById('seatsVal').innerText = seats;
+    document.getElementById('lunchTurnVal').innerText = lunchTurn.toFixed(1);
+    document.getElementById('lunchMealsVal').innerText = lunchMeals;
+    document.getElementById('eveningMealsVal').innerText = eveningMeals;
+    document.getElementById('totalMeals').innerText = totalMeals;
+    document.getElementById('mealSplit').innerText = `${lunchMeals} / ${eveningMeals}`;
+
+    const rent = parseFloat(document.getElementById('rent').value) || 0;
+    const days = parseFloat(document.getElementById('days').value) || 26;
+    const unitPrice = parseFloat(document.getElementById('unitPrice').value) || 650;
+    const cogsRate = (parseFloat(document.getElementById('cogsRate').value) || 34) / 100;
+    const otherFixed = parseFloat(document.getElementById('otherFixed').value) || 0;
+    const labor = parseFloat(document.getElementById('labor').value) || 0;
+    const initInvest = (parseFloat(document.getElementById('initInvest').value) || 200) * 10000;
+
+    const monthlySales = totalMeals * unitPrice * days;
+    const grossProfit = monthlySales * (1 - cogsRate);
+    const fixedTotal = rent + otherFixed + labor;
+    const opProfit = Math.round(grossProfit - fixedTotal);
+    const loanPayment = 35000; // 公庫180万返済目安
+    const netCash = opProfit - loanPayment;
+
+    const marginPerMeal = unitPrice * (1 - cogsRate);
+    const breakEvenMeals = marginPerMeal > 0 ? Math.ceil(fixedTotal / (marginPerMeal * days)) : 0;
+
+    let paybackText = "回収不可";
+    if (opProfit > 0) {
+      const months = initInvest / opProfit;
+      paybackText = months > 60 ? "60ヶ月超" : months.toFixed(1) + "ヶ月";
+    }
+
+    const opEl = document.getElementById('opProfit');
+    opEl.innerText = (opProfit >= 0 ? "+" : "") + opProfit.toLocaleString() + " 円";
+    opEl.className = "res-profit " + (opProfit >= 150000 ? "profit-plus" : (opProfit >= 0 ? "profit-warn" : "profit-minus"));
+
+    const netEl = document.getElementById('netCash');
+    netEl.innerText = (netCash >= 0 ? "+" : "") + netCash.toLocaleString() + " 円";
+    netEl.style.color = netCash >= 100000 ? "#34D399" : (netCash >= 0 ? "#FCD34D" : "#F87171");
+
+    document.getElementById('monthlySales').innerText = (monthlySales / 10000).toFixed(1) + "万";
+    document.getElementById('breakEven').innerText = breakEvenMeals + "食";
+    document.getElementById('payback').innerText = paybackText;
+
+    const badge = document.getElementById('judgeBadge');
+    if (opProfit >= 280000) {
+      badge.innerText = "◎ 優良物件（家族養える）";
+      badge.className = "res-status status-great";
+    } else if (opProfit >= 120000) {
+      badge.innerText = "○ 現実ライン（堅実スタート）";
+      badge.className = "res-status status-ok";
+    } else if (opProfit >= 0) {
+      badge.innerText = "△ ギリギリ（家賃交渉必須）";
+      badge.className = "res-status status-tight";
+    } else {
+      badge.innerText = "✕ 赤字危険（見送り推奨）";
+      badge.className = "res-status status-danger";
+    }
+  }
+
+  calc();
+</script>
+
+</body>
+</html>
